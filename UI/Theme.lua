@@ -319,6 +319,14 @@ function ns:OpenMenu(anchor, items, onSelect)
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
     menu.owner = anchor
+    if not anchor.crescendoMenuHooked then
+        anchor.crescendoMenuHooked = true
+        anchor:HookScript("OnHide", function(self)
+            if menu and menu.owner == self then
+                menu:Hide()
+            end
+        end)
+    end
     menu:Show()
     return menu
 end
@@ -347,8 +355,10 @@ function ns:Tooltip(frame, content, text)
         end
         GameTooltip:Show()
     end)
-    frame:HookScript("OnLeave", function()
-        GameTooltip:Hide()
+    frame:HookScript("OnLeave", function(self)
+        if GameTooltip:IsOwned(self) then
+            GameTooltip:Hide()
+        end
     end)
 end
 
@@ -592,23 +602,29 @@ end
 --A button that needs a second click within a few seconds, for things that can't be undone
 function ns:ConfirmButton(parent, label, confirmLabel, width, height, onConfirm)
     local armedUntil = 0
+    local disarmTimer
     local button
+    local function Disarm()
+        if disarmTimer then
+            disarmTimer:Cancel()
+            disarmTimer = nil
+        end
+        armedUntil = 0
+        button.label:SetText(label)
+        button.label:SetTextColor(1, 1, 1, 0.75)
+    end
     button = ns:Button(parent, label, width, height, function()
         if GetTime() <= armedUntil then
-            armedUntil = 0
-            button.label:SetText(label)
-            button.label:SetTextColor(1, 1, 1, 0.75)
+            Disarm()
             onConfirm()
         else
+            if disarmTimer then
+                disarmTimer:Cancel()
+            end
             armedUntil = GetTime() + 4
             button.label:SetText(confirmLabel)
             button.label:SetTextColor(theme.error[1], theme.error[2], theme.error[3], 1)
-            C_Timer.NewTimer(4, function()
-                if GetTime() >= armedUntil then
-                    button.label:SetText(label)
-                    button.label:SetTextColor(1, 1, 1, 0.75)
-                end
-            end)
+            disarmTimer = C_Timer.NewTimer(4, Disarm)
         end
     end)
     return button

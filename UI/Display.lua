@@ -183,7 +183,14 @@ local function FillFrame(frame, text, icon, countdown, showSeconds, timerText)
         else
             self:SetAlpha(1)
         end
-        self.bar:SetWidth(math.max(0.01, barWidth * left / showSeconds))
+        local currentStyle = Options().displayStyle
+        local width
+        if currentStyle == 'bar' then
+            width = math.max(1, (self.box:GetWidth() or 2) - (self.icon:GetWidth() or 0) - 2)
+        else
+            width = math.max(1, (self.box:GetWidth() or 2) - 2)
+        end
+        self.bar:SetWidth(math.max(0.01, width * left / showSeconds))
         if countdown then
             self.timer:SetText(string.format('%.1f', left))
         end
@@ -202,9 +209,13 @@ end
 --Shows a reminder for a few seconds and speaks it
 function ns:ShowReminder(reminder)
     local frame = GetFreeFrame()
+    local token = (frame.showToken or 0) + 1
+    frame.showToken = token
     FillFrame(frame, reminder.text, reminder.icon, reminder.countdown, SHOW_SECONDS)
     C_Timer.NewTimer(SHOW_SECONDS, function()
-        ClearFrame(frame)
+        if frame.showToken == token then
+            ClearFrame(frame)
+        end
     end)
     --With the countdown, a Soon message shows without being spoken: the countdown takes its place. Silent only shows
     local audio = ns:ReminderAudio(reminder)

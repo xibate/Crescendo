@@ -1767,7 +1767,7 @@ function NotReadyCasts(assignment, ability, scope, timeline)
     for _, use in ipairs(timeline.uses) do
         local cast = use.cast
         if use.conflict and cast and use.entry == assignment.entry and (scope == 'all' or cast.stage == scope) and
-            ((ability.spellId and cast.spellId == ability.spellId) or (ability.name and cast.name:lower() == ability.name:lower())) then
+            ((ability.spellId and cast.spellId == ability.spellId) or (ability.name and cast.name and cast.name:lower() == ability.name:lower())) then
             table.insert(casts, (cast.count and ("cast " .. cast.count .. " ") or "") .. "(" .. ns:FormatTime(cast.at) .. ")")
         end
     end
@@ -1878,6 +1878,9 @@ function Refresh(keepRows)
     planner.assignmentsTab:SetShown(tab == 'assignments')
     planner.planTextTab:SetShown(tab == 'plan')
     planner.noteTab:SetShown(tab == 'note')
+    if not keepRows then
+        ns:CloseMenu()
+    end
     RefreshAssignments(selected, keepRows)
     if showPreviews then
         RefreshPreviews(planText)
@@ -1885,7 +1888,8 @@ function Refresh(keepRows)
     end
     if tab == 'plan' then
         planner.planUndo:SetShown(planner.copyUndo ~= nil)
-        if not planner.planBox:HasFocus() then
+        local unsaved = (planner.planStatus:GetText() or "") == "Not saved yet"
+        if not planner.planBox:HasFocus() and not unsaved then
             planner.planBox:SetText(planText)
             planner.planStatus:SetText(ns.specNames[specKey] .. ", " .. ns.difficulties[UI().difficulty].name .. " " .. ns.bosses[boss].name)
             planner.planStatus:SetTextColor(1, 1, 1, 0.53)

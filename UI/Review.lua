@@ -90,8 +90,9 @@ function ns:OpenPullReview(review)
             difficultyName = difficulty.name
         end
     end
-    window.subtitle:SetText((boss and boss.name or "Boss") .. " " .. difficultyName .. "  ·  " ..
-        (review.killed and "kill" or "wipe") .. " at " .. ns:FormatTime(review.duration) .. "  ·  " .. review.date)
+    window.subtitle:SetText((boss and boss.name or "Boss") .. " " .. (difficultyName or "") .. "  ·  " ..
+        (review.killed and "kill" or "wipe") .. " at " .. ns:FormatTime(review.duration) ..
+        (review.date and ("  ·  " .. review.date) or ""))
     local r, g, b = ns:GetAccent()
     local rows = {}
     local function Section(title, color, items, format)

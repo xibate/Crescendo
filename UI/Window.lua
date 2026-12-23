@@ -600,7 +600,10 @@ end
 function ns:RefreshWindow()
     if window and window.frame:IsShown() then
         ns:RefreshBossBar()
-        PageInfo(UI().page).refresh()
+        local info = PageInfo(UI().page)
+        if info and info.refresh then
+            info.refresh()
+        end
     end
 end
 
