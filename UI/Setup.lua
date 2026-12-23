@@ -185,6 +185,10 @@ local function BuildShowing(step)
     end)
     step.style:SetPoint("TOPLEFT", 0, -102)
     step.move = ns:Button(step, "Move the reminders", 170, 28, function()
+        if InCombatLockdown and InCombatLockdown() then
+            ns:WriteOutput("The reminders can't be unlocked in combat")
+            return
+        end
         ns.resumeSetupStep = 3
         guide:Hide()
         ns:SetUnlocked(true)

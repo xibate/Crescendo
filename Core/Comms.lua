@@ -54,15 +54,25 @@ local function Progress(index, count, problem)
     end
 end
 
+local MAX_RETRIES = 5
+
 local function Pump()
     local message = table.remove(queue, 1)
     if not message then
         sending = false
         return
     end
+    local canSend, problem = ns:CanSendPlans()
+    if not canSend then
+        queue = {}
+        sending = false
+        Progress(message.index, message.count, problem)
+        return
+    end
     local result = C_ChatInfo.SendAddonMessage(PREFIX, message.text, message.channel, message.target)
-    if type(result) == 'number' and result ~= 0 then
-        if THROTTLED[result] then
+    if not ns:IsSecret(result) and type(result) == 'number' and result ~= 0 then
+        if THROTTLED[result] and (message.retries or 0) < MAX_RETRIES then
+            message.retries = (message.retries or 0) + 1
             table.insert(queue, 1, message)
             C_Timer.NewTimer(1, Pump)
             return

@@ -159,10 +159,11 @@ local function MigrateTimingBoxes(db)
                 elseif type(bosses) == 'table' then
                     for encounterId, timings in pairs(bosses) do
                         local plans = Child(Child(db.plans, spec.key), diffSlug)
-                        if type(timings) == 'table' and not plans[encounterId] then
+                        local key = tostring(encounterId)
+                        if type(timings) == 'table' and not plans[key] then
                             local text = ConvertTimings(timings, enabled)
                             if text ~= '' then
-                                plans[encounterId] = text
+                                plans[key] = text
                             end
                         end
                     end
@@ -384,9 +385,7 @@ function ns:InitDatabase()
     if (db.version or 1) < 2 then
         MigrateTimingBoxes(db)
     end
-    if (db.version or 1) < 3 then
-        UpdateStarterRamps(db)
-    end
+    local needsRampMigration = (db.version or 1) < 3
     db.version = DATABASE_VERSION
     ns.db = db
     if type(CrescendoCharacterDB) ~= 'table' then
@@ -394,6 +393,9 @@ function ns:InitDatabase()
     end
     ns.characterDb = CrescendoCharacterDB
     SetUpProfiles(db)
+    if needsRampMigration then
+        UpdateStarterRamps(db)
+    end
 end
 
 --Puts the display, text to speech and MRT note options back to their defaults

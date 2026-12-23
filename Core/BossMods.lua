@@ -124,11 +124,18 @@ end
 --again moves them, without repeating the ones already shown
 local function ScheduleAbilityTiming(barId, anchors, landsAt)
     local previous = abilityTimings[barId]
+    -- A finished bar with the same text (BigWigs unnumbered casts) is a new cast, not a reschedule.
+    local reuse = previous and previous.landsAt and (previous.landsAt - GetTime() > -1)
+    if previous and previous.reminders then
+        for _, r in ipairs(previous.reminders) do
+            ns:CancelCountdown(r)
+        end
+    end
     local timing = {
         anchors = anchors,
         landsAt = landsAt,
-        shown = previous and previous.shown or {},
-        counted = previous and previous.counted or {},
+        shown = reuse and previous.shown or {},
+        counted = reuse and previous.counted or {},
         reminders = {}
     }
     for anchorIndex, anchor in ipairs(anchors) do
@@ -162,14 +169,14 @@ function ns:OnBossModBar(source, barKey, text, duration, spellId, count)
         end)
         return
     end
+    --With both BigWigs and DBM installed only one is followed, otherwise every reminder shows and records twice
+    if barSource and barSource ~= source then
+        return
+    end
     local name, barCount = SplitBarText(text)
     spellId = tonumber(spellId)
     RememberAbility(name, spellId)
     ns:RecordBossModEvent({ kind = 'bar', source = source, key = barKey, text = text, duration = tonumber(duration), spellId = spellId, count = tonumber(count) })
-    --With both BigWigs and DBM installed only one is followed, otherwise every reminder shows twice
-    if barSource and barSource ~= source then
-        return
-    end
     local matches = MatchingAnchors(name, spellId, tonumber(count) or barCount)
     for _, anchor in ipairs(matches) do
         anchor.fired = true
@@ -212,14 +219,21 @@ function ns:OnBossModBarStop(source, barKey)
     ns:RecordBossModEvent({ kind = 'stop', source = source, key = barKey })
     local barId = source .. ':' .. tostring(barKey)
     local timing = abilityTimings[barId]
-    if timing and timing.landsAt - GetTime() > 1 then
-        abilityTimings[barId] = nil
+    if timing then
+        if timing.landsAt - GetTime() > 1 then
+            for _, r in ipairs(timing.reminders) do
+                ns:CancelCountdown(r)
+            end
+            abilityTimings[barId] = nil
+        elseif timing.landsAt - GetTime() < -1 then
+            abilityTimings[barId] = nil
+        end
     end
 end
 
 --Shows the reminders tied to boss abilities that are due. Steps that should have started before the bar appeared show right away
 function ns:ShowDueAbilityReminders(now)
-    for _, timing in pairs(abilityTimings) do
+    for barId, timing in pairs(abilityTimings) do
         for _, reminder in ipairs(timing.reminders) do
             if not reminder.shown and ns:CountDown(reminder, reminder.at - now) then
                 timing.counted[reminder.key] = true
@@ -228,6 +242,9 @@ function ns:ShowDueAbilityReminders(now)
                 timing.shown[reminder.key] = true
                 ns:Remind(reminder, reminder.at - now)
             end
+        end
+        if timing.landsAt and now - timing.landsAt > 1 then
+            abilityTimings[barId] = nil
         end
     end
 end

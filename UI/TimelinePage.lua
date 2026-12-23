@@ -908,6 +908,11 @@ local function StartDrag()
     page.cursor = CursorTime()
     UpdatePlayhead()
     page.ticksRow:SetScript("OnUpdate", function()
+        if not page.ticksRow:IsVisible() then
+            page.ticksRow:SetScript("OnUpdate", nil)
+            page.dragging = false
+            return
+        end
         page.cursor = CursorTime()
         UpdatePlayhead()
     end)
@@ -1130,7 +1135,8 @@ local function RefreshAutoPlan()
             table.insert(missing, "and " .. (#uncovered - 6) .. " more")
             break
         end
-        table.insert(missing, cast.name .. " " .. cast.count .. " (" .. ns:FormatTime(cast.at) .. ")")
+        local label = cast.count and (cast.name .. " " .. cast.count) or (cast.name or "?")
+        table.insert(missing, label .. " (" .. ns:FormatTime(cast.at) .. ")")
     end
     page.autoUncovered:SetText(#missing > 0 and ("Nothing ready for: " .. table.concat(missing, ", ")) or "")
     page.autoAssign.label:SetText(#picks > 0 and ("Assign to " .. #picks .. (#picks == 1 and " cast" or " casts")) or "Assign")

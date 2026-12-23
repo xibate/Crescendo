@@ -284,6 +284,7 @@ local function Build(frame)
         function() return ns:SpecMenuItems() end, function(specKey)
             UI().spec = specKey
             UI().ramp = nil
+            page.formRamp, page.formDirty, page.formSteps = nil, false, nil
             Refresh()
         end)
     page.spec:SetPoint("TOPLEFT", 0, -16)
@@ -318,6 +319,7 @@ local function Build(frame)
     page.add:SetPoint("LEFT", page.newName, "RIGHT", 8, 0)
     page.restore = ns:ConfirmButton(left, "Restore starter ramps", "Click again to restore", LEFT_W, 26, function()
         ns:RestoreStarterRamps(ns:SelectedSpec())
+        page.formRamp, page.formDirty, page.formSteps = nil, false, nil
         Refresh()
         SetStatus("The starter ramps are back", 'accent')
     end)

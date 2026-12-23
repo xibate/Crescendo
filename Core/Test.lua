@@ -111,6 +111,12 @@ function ns:ReadRecordingLines(lines, duration, date)
         if not KINDS[event.kind or ''] or #events >= MAX_EVENTS then
             return nil
         end
+        if (event.kind == 'bar' or event.kind == 'update') and type(event.duration) ~= 'number' then
+            return nil
+        end
+        if event.kind == 'bar' and type(event.text) ~= 'string' then
+            return nil
+        end
         table.insert(events, event)
     end
     if #events == 0 or not tonumber(duration) then

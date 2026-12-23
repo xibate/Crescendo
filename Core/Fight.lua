@@ -12,17 +12,32 @@ function ns:StartFight(specKey, encounterId)
         encounterId = encounterId,
         start = GetTime(),
         log = {},
-        stagesSeen = { ['1'] = true }
+        stagesSeen = { ['1'] = true },
+        countdownTimers = {}
     }
     ns.fight.ticker = C_Timer.NewTicker(0.5, function()
         ns:UpdateFight()
     end)
 end
 
+function ns:CancelCountdown(reminder)
+    if reminder and reminder.countdownTimers then
+        for _, timer in ipairs(reminder.countdownTimers) do
+            timer:Cancel()
+        end
+        reminder.countdownTimers = nil
+    end
+end
+
 function ns:StopFight()
     local fight = ns.fight
     if fight.ticker then
         fight.ticker:Cancel()
+    end
+    if fight.countdownTimers then
+        for _, timer in ipairs(fight.countdownTimers) do
+            timer:Cancel()
+        end
     end
     ns.fight = { running = false }
     if fight.test then
@@ -38,7 +53,9 @@ end
 function ns:StartPhase(phase)
     phase = ns:PhaseKey(phase)
     for _, reminder in ipairs(ns.plan[phase] or {}) do
+        ns:CancelCountdown(reminder)
         reminder.shown = false
+        reminder.counted = false
     end
     ns.fight.phase = phase
     ns.fight.phaseStart = GetTime()
@@ -115,18 +132,23 @@ function ns:CountDown(reminder, timeLeft)
     if ns:ReminderAudio(reminder) ~= 'countdown' or not reminder.press or reminder.counted or not first or timeLeft > first + 0.6 + lead then
         return false
     end
-    reminder.counted = true
     if ns:IsOnCooldownForReminder(reminder, timeLeft) then
-        return true
+        return false
     end
+    reminder.counted = true
+    local fight = ns.fight
+    reminder.countdownTimers = {}
+    fight.countdownTimers = fight.countdownTimers or {}
     for _, number in ipairs(numbers) do
         local delay = timeLeft - number - lead
         if delay > -0.3 then
-            C_Timer.NewTimer(math.max(0, delay), function()
-                if ns.fight.running then
+            local timer = C_Timer.NewTimer(math.max(0, delay), function()
+                if ns.fight == fight and fight.running then
                     ns:SendTts(tostring(number), true)
                 end
             end)
+            table.insert(reminder.countdownTimers, timer)
+            table.insert(fight.countdownTimers, timer)
         end
     end
     return true

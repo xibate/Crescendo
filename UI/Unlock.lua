@@ -27,7 +27,13 @@ end
 local MOVABLE = {
     {
         key = 'reminders', label = "Ramp reminders", x = 'framePositionX', y = 'framePositionY',
-        size = function() return Options().iconSizeW + 2, Options().iconSizeH + 2 end,
+        size = function()
+            local options = Options()
+            if options.displayStyle == 'bar' then
+                return (options.barWidth or 220) + 2, math.max(20, math.floor(options.iconSizeH * 0.6 + 0.5)) + 2
+            end
+            return options.iconSizeW + 2, options.iconSizeH + 2
+        end,
         apply = function() ns:ResetDisplay() end
     },
     {
@@ -152,6 +158,14 @@ local function CreateMover(movable)
         ns:SetMoverPosition(movable.key, Options()[movable.x], Options()[movable.y])
         Paint(false)
     end)
+    mover:SetScript("OnHide", function(self)
+        if self.dragging then
+            self:StopMovingOrSizing()
+            self:SetScript("OnUpdate", nil)
+            self.dragging = false
+            Paint(false)
+        end
+    end)
     ns:Tooltip(mover, movable.label, "Drag to move it. Click it to set its exact position in the toolbar.")
     movers[movable.key] = mover
 end
@@ -237,7 +251,7 @@ local function CreateToolbar()
     toolbar.snap:SetWidth(100)
     toolbar.snap:SetPoint("LEFT", previous, "RIGHT", 12, 0)
 
-    toolbar.lock = ns:Button(toolbar, "Lock", 64, 24, function() ns:SetUnlocked(false) end, true)
+    toolbar.lock = ns:Button(toolbar, "Lock", 64, 24, function() ns:SetUnlocked(false, true) end, true)
     toolbar.lock:SetPoint("RIGHT", -8, 0)
     toolbar.center = ns:Button(toolbar, "Center", 64, 24, function() ns:SetMoverPosition(selected, 0, 0) end)
     toolbar.center:SetPoint("RIGHT", toolbar.lock, "LEFT", -6, 0)
@@ -247,7 +261,7 @@ end
 local function CreateOverlay()
     overlay = CreateFrame("Frame", "CrescendoUnlock", UIParent)
     overlay:SetAllPoints(UIParent)
-    overlay:SetFrameStrata("BACKGROUND")
+    overlay:SetFrameStrata("DIALOG")
     ns:Fill(overlay, { 0, 0, 0, 0.45 })
     DrawGrid(overlay)
     overlay:SetScript("OnHide", function()
@@ -299,7 +313,7 @@ function ns:IsUnlocked()
 end
 
 --Turns unlock mode on or off. The addon's window closes while it is on and opens again after
-function ns:SetUnlocked(on)
+function ns:SetUnlocked(on, placed)
     if on == unlocked then
         return
     end
@@ -336,7 +350,9 @@ function ns:SetUnlocked(on)
         if windowWasOpen then
             ns:OpenWindow('display')
         end
-        ns:OnRemindersPlaced()
+        if placed and not (InCombatLockdown and InCombatLockdown()) then
+            ns:OnRemindersPlaced()
+        end
     end
 end
 
